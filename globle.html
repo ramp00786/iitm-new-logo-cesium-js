@@ -60,8 +60,8 @@
         let isRotating = true;
         let targetRotationY = 0;
         let currentRotationY = 0;
-        let animationSpeed = -0.005;
-        let zoomTarget = 5;
+        let animationSpeed = -0.010;
+        let zoomTarget = 10;
         let currentZoom = 8;
         let hasReachedIndia = false;
         
@@ -90,6 +90,8 @@
                 1000
             );
             camera.position.z = currentZoom;
+
+            
             
             // Create renderer
             renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -128,6 +130,7 @@
             
             // Create Earth mesh
             globe = new THREE.Mesh(geometry, earthMaterial);
+            globe.rotation.x = 0.2;
             scene.add(globe);
             
             // Add lighting

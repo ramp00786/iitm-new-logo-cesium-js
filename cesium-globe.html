@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cesium.js 3D Globe - Focus on India</title>
+    
+    <!-- Cesium.js CDN -->
+    <script src="https://unpkg.com/cesium@1.109.0/Build/Cesium/Cesium.js"></script>
+    <link href="https://unpkg.com/cesium@1.109.0/Build/Cesium/Widgets/widgets.css" rel="stylesheet">
+    
+    <style>
+        html, body, #cesiumContainer {
+            width: 100%; 
+            height: 100%; 
+            margin: 0; 
+            padding: 0; 
+            overflow: hidden;
+            font-family: Arial, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(to bottom, #000428, #004e92);
+        }
+        
+        #loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-size: 18px;
+            z-index: 1000;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 15px;
+            border-radius: 5px;
+        }
+        
+        #info {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: white;
+            font-size: 16px;
+            z-index: 1000;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 10px;
+            border-radius: 5px;
+        }
+        
+        .cesium-viewer-toolbar {
+            display: none;
+        }
+        
+        .cesium-widget-credits {
+            display: none !important;
+        }
+        
+        .cesium-viewer-bottom {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div id="loading">Loading 3D Globe...</div>
+    <div id="info">
+        <div>Cesium.js 3D Globe</div>
+        <div id="status">Rotating to India...</div>
+    </div>
+    <div id="cesiumContainer"></div>
+
+    <script>
+        // Configure Cesium base URL for web workers
+        window.CESIUM_BASE_URL = 'https://unpkg.com/cesium@1.109.0/Build/Cesium/';
+        
+        // Set Cesium Ion access token (using default for demo)
+        Cesium.Ion.defaultAccessToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJqdGkiOiIzYjc4YTMzZS05YjVlLTQ3NmItOTFjYi1lYTQ0ZDljZmZiNzAiLCJpZCI6MzQ2Mjk0LCJpYXQiOjE3NTkzMTkzMjB9.Fnbcye50gM4KPO9GR8heKuYh3U1sRTH6wFfzsg9Gllg';
+        
+        // Global variables
+        let viewer, isAnimating = true, hasReachedIndia = false;
+        
+        // India's exact coordinates for centering
+        const COORDINATES = {
+            india: {
+                longitude: 78.962889,
+                latitude: 20.593694
+            },
+            world: {
+                longitude: 0,
+                latitude: 0
+            }
+        };
+        
+        init();
+        
+        function init() {
+            // Initialize Cesium viewer
+            viewer = new Cesium.Viewer('cesiumContainer', {
+                terrainProvider: new Cesium.EllipsoidTerrainProvider(),
+                timeline: false,
+                animation: false,
+                homeButton: false,
+                sceneModePicker: false,
+                baseLayerPicker: false,
+                navigationHelpButton: false,
+                geocoder: false,
+                fullscreenButton: false,
+                vrButton: false,
+                infoBox: false,
+                selectionIndicator: false,
+                shadows: true,
+                shouldAnimate: true
+            });
+            
+            // Set initial camera position (start from opposite side for rotation effect)
+            viewer.camera.setView({
+                destination: Cesium.Cartesian3.fromDegrees(-180, 0, 15000000), // Opposite side of India
+                orientation: {
+                    heading: Cesium.Math.toRadians(0),
+                    pitch: Cesium.Math.toRadians(-15),
+                    roll: 0.0
+                }
+            });
+            
+            // Hide loading message
+            document.getElementById('loading').style.display = 'none';
+            
+            // Start rotation to India
+            setTimeout(() => {
+                rotateToIndia();
+            }, 1000);
+        }
+        
+        function rotateToIndia() {
+            document.getElementById('status').textContent = 'Flying to India...';
+            
+            // Smooth camera flight to India
+            viewer.camera.flyTo({
+                destination: Cesium.Cartesian3.fromDegrees(
+                    COORDINATES.india.longitude, 
+                    COORDINATES.india.latitude, 
+                    3000000 // Height above ground
+                ),
+                orientation: {
+                    heading: Cesium.Math.toRadians(0),
+                    pitch: Cesium.Math.toRadians(-20), // Slight downward angle
+                    roll: 0.0
+                },
+                duration: 5.0, // 5 seconds flight time
+                complete: function() {
+                    // After reaching India, zoom in more
+                    setTimeout(() => {
+                        zoomToIndia();
+                    }, 500);
+                }
+            });
+        }
+        
+        function zoomToIndia() {
+            document.getElementById('status').textContent = 'Zooming to India...';
+            
+            // Zoom closer to India
+            viewer.camera.flyTo({
+                destination: Cesium.Cartesian3.fromDegrees(
+                    COORDINATES.india.longitude, 
+                    COORDINATES.india.latitude, 
+                    1500000 // Closer zoom
+                ),
+                orientation: {
+                    heading: Cesium.Math.toRadians(0),
+                    pitch: Cesium.Math.toRadians(-30),
+                    roll: 0.0
+                },
+                duration: 2.0,
+                complete: function() {
+                    addIndiaMarker();
+                    document.getElementById('status').textContent = 'India Focused';
+                    hasReachedIndia = true;
+                    isAnimating = false;
+                }
+            });
+        }
+        
+        function addIndiaMarker() {
+            // Add a bright marker for India
+            viewer.entities.add({
+                position: Cesium.Cartesian3.fromDegrees(
+                    COORDINATES.india.longitude, 
+                    COORDINATES.india.latitude
+                ),
+                point: {
+                    pixelSize: 15,
+                    color: Cesium.Color.ORANGE,
+                    outlineColor: Cesium.Color.WHITE,
+                    outlineWidth: 3,
+                    heightReference: Cesium.HeightReference.CLAMP_TO_GROUND
+                },
+                label: {
+                    text: 'INDIA\nभारत',
+                    font: '14pt Arial',
+                    fillColor: Cesium.Color.WHITE,
+                    outlineColor: Cesium.Color.BLACK,
+                    outlineWidth: 2,
+                    style: Cesium.LabelStyle.FILL_AND_OUTLINE,
+                    pixelOffset: new Cesium.Cartesian2(0, -50),
+                    showBackground: true,
+                    backgroundColor: Cesium.Color.fromCssColorString('rgba(0, 0, 0, 0.7)')
+                }
+            });
+        }
+        
+        // Reset functionality
+        document.addEventListener('keydown', function(event) {
+            if (event.key === 'r' || event.key === 'R') {
+                resetGlobe();
+            }
+        });
+        
+        function resetGlobe() {
+            // Clear all entities
+            viewer.entities.removeAll();
+            
+            // Reset camera to initial position
+            viewer.camera.setView({
+                destination: Cesium.Cartesian3.fromDegrees(-180, 0, 15000000),
+                orientation: {
+                    heading: Cesium.Math.toRadians(0),
+                    pitch: Cesium.Math.toRadians(-15),
+                    roll: 0.0
+                }
+            });
+            
+            // Reset status
+            document.getElementById('status').textContent = 'Rotating to India...';
+            hasReachedIndia = false;
+            isAnimating = true;
+            
+            // Start animation again
+            setTimeout(() => {
+                rotateToIndia();
+            }, 1000);
+        }
+        
+        // Add instructions
+        setTimeout(() => {
+            const instruction = document.createElement('div');
+            instruction.style.position = 'absolute';
+            instruction.style.bottom = '20px';
+            instruction.style.left = '20px';
+            instruction.style.color = 'white';
+            instruction.style.fontSize = '14px';
+            instruction.style.background = 'rgba(0, 0, 0, 0.7)';
+            instruction.style.padding = '10px';
+            instruction.style.borderRadius = '5px';
+            instruction.innerHTML = 'Press R to reset<br>Use mouse to navigate<br>Scroll to zoom';
+            document.body.appendChild(instruction);
+        }, 6000);
+        
+        // Handle window resize
+        window.addEventListener('resize', function() {
+            viewer.resize();
+        });
+    </script>
+</body>
+</html>
